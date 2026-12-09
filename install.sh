@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 antarest47
 # ergo-autopair installer: installs the script for the current user and binds
 # a keyboard shortcut (KDE Plasma and GNOME are set up automatically).
 #
@@ -23,7 +25,7 @@ while [ $# -gt 0 ]; do
         --shortcut) SHORTCUT="$2"; shift 2 ;;
         --name) NAME="$2"; shift 2 ;;
         --no-shortcut) DO_SHORTCUT=0; shift ;;
-        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
 done

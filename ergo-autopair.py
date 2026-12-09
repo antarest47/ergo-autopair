@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 antarest47
 """ergo-autopair: re-pair a Bluetooth LE mouse in one step.
 
 Some mice (e.g. the ERGO M575S) lose their Bluetooth pairing every time you

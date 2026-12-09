@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 antarest47
 # Removes ergo-autopair and its keyboard shortcut. Bluetooth pairings are kept.
 set -uo pipefail
 

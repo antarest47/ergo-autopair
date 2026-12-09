@@ -120,6 +120,12 @@ Para usar otro atajo: `./install.sh --shortcut "Ctrl+Alt+B"`. Para otro mouse:
 El atajo se configura solo en KDE Plasma y GNOME. En otros escritorios, asigna
 tú el comando `ergo-autopair` a un atajo.
 
+### Licencia
+
+GPL-3.0 o posterior: puedes usarlo, modificarlo y compartirlo libremente; si
+distribuyes una versión modificada, también debe publicarse bajo la GPL con su
+código fuente.
+
 ### Hecho con IA
 
 Este proyecto se hizo con [Claude Code](https://claude.com/claude-code), el
@@ -128,4 +134,6 @@ real y las decisiones son humanas; la mayor parte del código la generó Claude.
 
 ## License
 
-MIT
+[GPL-3.0-or-later](LICENSE). You can use, study, modify and share it freely;
+if you distribute a modified version, it must also be released under the GPL
+with its source code.
