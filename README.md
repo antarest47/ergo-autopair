@@ -38,10 +38,13 @@ cd ergo-autopair
 Options:
 
 ```bash
-./install.sh --shortcut "Meta+B"        # a different shortcut
+./install.sh --shortcut "Ctrl+Alt+B"     # a different shortcut
 ./install.sh --name "MX Anywhere"       # a different mouse (name prefix)
 ./install.sh --no-shortcut              # only install the command
 ```
+
+On KDE, if the shortcut is already used by something else, the installer tells
+you what uses it and leaves it alone; pick another with `--shortcut`.
 
 It installs into your home only (`~/.local/bin`, `~/.local/share/applications`),
 no root needed except for missing packages.
@@ -103,7 +106,7 @@ cd ergo-autopair
 ./install.sh
 ```
 
-Para usar otro atajo: `./install.sh --shortcut "Meta+B"`. Para otro mouse:
+Para usar otro atajo: `./install.sh --shortcut "Ctrl+Alt+B"`. Para otro mouse:
 `./install.sh --name "Nombre del mouse"`. Para desinstalar: `./uninstall.sh`.
 
 El atajo se configura solo en KDE Plasma y GNOME. En otros escritorios, asigna

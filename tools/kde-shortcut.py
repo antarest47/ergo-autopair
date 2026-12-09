@@ -4,6 +4,9 @@ on the running kglobalaccel, so it works without logging out.
 
   kde-shortcut.py set   ergo-autopair.desktop "Ctrl+Shift+M"
   kde-shortcut.py unset ergo-autopair.desktop
+  kde-shortcut.py owner "Ctrl+Shift+M"      # who uses this shortcut
+
+Exit codes for set: 0 ok, 3 shortcut already taken, 1 other error.
 """
 import sys
 import dbus
@@ -33,11 +36,27 @@ def parse(seq):
 
 
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("set", "unset"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("set", "unset", "owner"):
         sys.exit(__doc__)
     cmd, component = sys.argv[1], sys.argv[2]
-    kga = dbus.Interface(dbus.SessionBus().get_object("org.kde.kglobalaccel", "/kglobalaccel"),
+    bus = dbus.SessionBus()
+    kga = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"),
                          "org.kde.KGlobalAccel")
+
+    def owner(key):
+        """(componentUnique, 'Component / Action') currently using key, or None."""
+        for path in kga.allComponents():
+            comp = dbus.Interface(bus.get_object("org.kde.kglobalaccel", path),
+                                  "org.kde.kglobalaccel.Component")
+            for info in comp.allShortcutInfos():
+                if key in [int(k) for k in info[6]]:
+                    return str(info[2]), f"{info[3]} / {info[1]}"
+        return None
+
+    if cmd == "owner":
+        found = owner(parse(sys.argv[2]))
+        print(found[1] if found else "unknown")
+        return 0
     action_id = [component, "_launch", component.removesuffix(".desktop"), "Launch"]
 
     if cmd == "unset":
@@ -48,9 +67,9 @@ def main():
     key = parse(sys.argv[3])
     keyseq = dbus.Struct([dbus.Array([key, 0, 0, 0], signature="i")], signature=None)
     if not kga.globalShortcutAvailable(keyseq, component):
-        print(f"Warning: {sys.argv[3]} is already used by another global shortcut.",
-              file=sys.stderr)
-        return 1
+        found = owner(key)
+        if not found or found[0] != component:   # taken by someone else
+            return 3
     kga.doRegister(action_id)
     result = kga.setShortcutKeys(action_id, dbus.Array([keyseq], signature="(ai)"),
                                  dbus.UInt32(0x4))  # NoAutoloading: force our keys

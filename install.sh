@@ -3,7 +3,7 @@
 # a keyboard shortcut (KDE Plasma and GNOME are set up automatically).
 #
 #   ./install.sh                         # shortcut Ctrl+Shift+M
-#   ./install.sh --shortcut "Meta+B"     # another shortcut (KDE syntax)
+#   ./install.sh --shortcut "Ctrl+Alt+B" # another shortcut (KDE syntax)
 #   ./install.sh --name "MX Anywhere"    # another mouse (name prefix)
 #   ./install.sh --no-shortcut
 set -euo pipefail
@@ -75,7 +75,6 @@ Exec=$EXEC
 Icon=input-mouse
 Terminal=false
 Categories=Settings;HardwareSettings;
-X-KDE-Shortcuts=$SHORTCUT
 EOF
 command -v update-desktop-database >/dev/null && update-desktop-database -q "$APPS_DIR" || true
 
@@ -84,12 +83,18 @@ kde_shortcut() {
     local kw
     kw="$(command -v kwriteconfig6 || command -v kwriteconfig5 || true)"
     [ -z "$kw" ] && { warn "kwriteconfig not found; set the shortcut by hand."; return 1; }
+    # Register on the running kglobalaccel first: it refuses taken shortcuts.
+    local rc=0
+    python3 "$HERE/tools/kde-shortcut.py" set "$APP.desktop" "$SHORTCUT" || rc=$?
+    case $rc in
+        0) ;;
+        3) warn "$SHORTCUT is already used by: $(python3 "$HERE/tools/kde-shortcut.py" owner "$SHORTCUT")"
+           warn "Not changed. Re-run with --shortcut \"...\" to pick another one."
+           BOUND=0; return 0 ;;
+        *) warn "Could not reach kglobalaccel; the shortcut will work after you log out and back in." ;;
+    esac
     "$kw" --file kglobalshortcutsrc --group services --group "$APP.desktop" \
           --key _launch "$SHORTCUT"
-    # Tell the running kglobalaccel, so it works without logging out.
-    if ! python3 "$HERE/tools/kde-shortcut.py" set "$APP.desktop" "$SHORTCUT"; then
-        warn "Shortcut saved; it will work after you log out and back in."
-    fi
 }
 
 gnome_shortcut() {
@@ -110,17 +115,20 @@ gnome_shortcut() {
     gsettings set "$schema" binding "$g"
 }
 
+BOUND=$DO_SHORTCUT
 if [ "$DO_SHORTCUT" -eq 1 ]; then
     case "${XDG_CURRENT_DESKTOP:-}" in
         *KDE*)   say "Binding $SHORTCUT (KDE Plasma)"; kde_shortcut ;;
         *GNOME*|*Unity*|*Budgie*)
                  say "Binding $SHORTCUT (GNOME)"; gnome_shortcut ;;
         *)       warn "Desktop '${XDG_CURRENT_DESKTOP:-unknown}' not supported for automatic shortcuts."
-                 warn "Bind $SHORTCUT to this command in your desktop settings: $EXEC" ;;
+                 warn "Bind $SHORTCUT to this command in your desktop settings: $EXEC"
+                 BOUND=0 ;;
     esac
 fi
 
 say "Done."
 echo "    Put the mouse in pairing mode (hold the button until the BT light blinks fast),"
-echo "    then press $SHORTCUT, or run: $APP"
+if [ "$BOUND" -eq 1 ]; then echo "    then press $SHORTCUT, or run: $APP"
+else echo "    then run: $APP"; fi
 case ":$PATH:" in *":$BIN_DIR:"*) ;; *) warn "$BIN_DIR is not in your PATH; the shortcut still works." ;; esac
