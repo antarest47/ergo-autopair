@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Register/unregister a KDE Plasma global shortcut for a .desktop launcher
+on the running kglobalaccel, so it works without logging out.
+
+  kde-shortcut.py set   ergo-autopair.desktop "Ctrl+Shift+M"
+  kde-shortcut.py unset ergo-autopair.desktop
+"""
+import sys
+import dbus
+
+MODS = {"shift": 0x02000000, "ctrl": 0x04000000, "control": 0x04000000,
+        "alt": 0x08000000, "meta": 0x10000000, "super": 0x10000000}
+NAMED = {"space": 0x20, "return": 0x01000004, "enter": 0x01000005,
+         "tab": 0x01000001, "pause": 0x01000008, "print": 0x01000009,
+         "home": 0x01000010, "end": 0x01000011, "insert": 0x01000006}
+
+
+def parse(seq):
+    code = 0
+    for part in seq.split("+"):
+        p = part.strip().lower()
+        if p in MODS:
+            code |= MODS[p]
+        elif p in NAMED:
+            code |= NAMED[p]
+        elif len(p) == 1:
+            code |= ord(p.upper())
+        elif p[0] == "f" and p[1:].isdigit():
+            code |= 0x01000030 + int(p[1:]) - 1
+        else:
+            raise ValueError(f"unsupported key: {part}")
+    return code
+
+
+def main():
+    if len(sys.argv) < 3 or sys.argv[1] not in ("set", "unset"):
+        sys.exit(__doc__)
+    cmd, component = sys.argv[1], sys.argv[2]
+    kga = dbus.Interface(dbus.SessionBus().get_object("org.kde.kglobalaccel", "/kglobalaccel"),
+                         "org.kde.KGlobalAccel")
+    action_id = [component, "_launch", component.removesuffix(".desktop"), "Launch"]
+
+    if cmd == "unset":
+        kga.setShortcutKeys(action_id, dbus.Array([], signature="(ai)"), dbus.UInt32(0x4))
+        kga.unregister(component, "_launch")
+        return 0
+
+    key = parse(sys.argv[3])
+    keyseq = dbus.Struct([dbus.Array([key, 0, 0, 0], signature="i")], signature=None)
+    if not kga.globalShortcutAvailable(keyseq, component):
+        print(f"Warning: {sys.argv[3]} is already used by another global shortcut.",
+              file=sys.stderr)
+        return 1
+    kga.doRegister(action_id)
+    result = kga.setShortcutKeys(action_id, dbus.Array([keyseq], signature="(ai)"),
+                                 dbus.UInt32(0x4))  # NoAutoloading: force our keys
+    if not result or int(result[0][0][0]) != key:
+        print("kglobalaccel did not accept the shortcut.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
